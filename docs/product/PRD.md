@@ -1,10 +1,4 @@
 
-Yes. Since you are creating the file as:
-
-**`docs/product/PRD.md`**
-
-paste the following complete content into that file.
-
 # Product Requirements Document (PRD)
 
 # Marketplace SaaS
