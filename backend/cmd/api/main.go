@@ -8,6 +8,7 @@ import (
 
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/config"
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/repository"
+	"github.com/chethanmayanna/marketplace-saas/backend/internal/tenant"
 )
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
@@ -33,7 +34,12 @@ func main() {
 
 	log.Println("Connected to PostgreSQL successfully")
 
+	tenantRepository := tenant.NewRepository(db.Pool)
+	tenantService := tenant.NewService(tenantRepository)
+	tenantHandler := tenant.NewHandler(tenantService)
+
 	http.HandleFunc("/health", healthHandler)
+	http.HandleFunc("/api/v1/tenants", tenantHandler.Create)
 
 	log.Println("Marketplace SaaS backend starting on :8080")
 
