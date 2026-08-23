@@ -82,3 +82,27 @@ func (s *Service) Create(
 		request.Role,
 	)
 }
+
+func (s *Service) CanAccessTenant(
+	ctx context.Context,
+	tenantID string,
+	userID string,
+) bool {
+	tenantID = strings.TrimSpace(tenantID)
+	userID = strings.TrimSpace(userID)
+
+	if tenantID == "" || userID == "" {
+		return false
+	}
+
+	membership, err := s.repository.FindByTenantAndUser(
+		ctx,
+		tenantID,
+		userID,
+	)
+	if err != nil {
+		return false
+	}
+
+	return membership.Status == "active"
+}

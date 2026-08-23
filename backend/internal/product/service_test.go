@@ -2,11 +2,13 @@ package product
 
 import (
 	"context"
+	"fmt"
 	"testing"
 )
 
 type mockRepository struct {
-	product *Product
+	product  *Product
+	products []Product
 }
 
 func (m *mockRepository) Create(
@@ -28,6 +30,13 @@ func (m *mockRepository) Create(
 	}
 
 	return m.product, nil
+}
+
+func (m *mockRepository) FindByTenantID(
+	ctx context.Context,
+	tenantID string,
+) ([]Product, error) {
+	return m.products, nil
 }
 
 func TestCreateProduct(t *testing.T) {
@@ -64,6 +73,37 @@ func TestCreateProduct(t *testing.T) {
 	if product.Price != 99.99 {
 		t.Errorf("expected price 99.99, got %v", product.Price)
 	}
+}
+
+func (m *mockRepository) FindByID(
+	ctx context.Context,
+	id string,
+) (*Product, error) {
+	if m.product == nil || m.product.ID != id {
+		return nil, fmt.Errorf("product not found")
+	}
+
+	return m.product, nil
+}
+
+func (m *mockRepository) Update(
+	ctx context.Context,
+	id string,
+	name string,
+	description string,
+	price float64,
+	status string,
+) (*Product, error) {
+	if m.product == nil || m.product.ID != id {
+		return nil, fmt.Errorf("product not found")
+	}
+
+	m.product.Name = name
+	m.product.Description = description
+	m.product.Price = price
+	m.product.Status = status
+
+	return m.product, nil
 }
 
 func TestCreateProductRequiresTenantID(t *testing.T) {

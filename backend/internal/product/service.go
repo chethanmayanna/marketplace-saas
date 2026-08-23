@@ -51,3 +51,72 @@ func (s *Service) Create(
 		request.Price,
 	)
 }
+
+func (s *Service) FindByTenantID(
+	ctx context.Context,
+	tenantID string,
+) ([]Product, error) {
+	tenantID = strings.TrimSpace(tenantID)
+
+	if tenantID == "" {
+		return nil, fmt.Errorf("tenantId is required")
+	}
+
+	return s.repository.FindByTenantID(ctx, tenantID)
+}
+
+func (s *Service) Update(
+	ctx context.Context,
+	productID string,
+	request UpdateProductRequest,
+) (*Product, error) {
+	productID = strings.TrimSpace(productID)
+	request.Name = strings.TrimSpace(request.Name)
+	request.Description = strings.TrimSpace(request.Description)
+	request.Status = strings.ToLower(strings.TrimSpace(request.Status))
+
+	if productID == "" {
+		return nil, fmt.Errorf("productId is required")
+	}
+
+	if request.Name == "" {
+		return nil, fmt.Errorf("name is required")
+	}
+
+	if request.Price < 0 {
+		return nil, fmt.Errorf("price cannot be negative")
+	}
+
+	if request.Status == "" {
+		request.Status = "active"
+	}
+
+	switch request.Status {
+	case "active", "inactive":
+		// valid
+	default:
+		return nil, fmt.Errorf("invalid status")
+	}
+
+	return s.repository.Update(
+		ctx,
+		productID,
+		request.Name,
+		request.Description,
+		request.Price,
+		request.Status,
+	)
+}
+
+func (s *Service) FindByID(
+	ctx context.Context,
+	productID string,
+) (*Product, error) {
+	productID = strings.TrimSpace(productID)
+
+	if productID == "" {
+		return nil, fmt.Errorf("productId is required")
+	}
+
+	return s.repository.FindByID(ctx, productID)
+}

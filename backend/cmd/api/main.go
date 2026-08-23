@@ -40,32 +40,29 @@ func main() {
 
 	log.Println("Connected to PostgreSQL successfully")
 
-	// Tenant module.
 	tenantRepository := tenant.NewRepository(db.Pool)
 	tenantService := tenant.NewService(tenantRepository)
 	tenantHandler := tenant.NewHandler(tenantService)
 
-	// User module.
 	userRepository := user.NewRepository(db.Pool)
 	userService := user.NewService(userRepository)
 	userHandler := user.NewHandler(userService)
 
-	// Membership module.
 	membershipRepository := membership.NewRepository(db.Pool)
 	membershipService := membership.NewService(membershipRepository)
 	membershipHandler := membership.NewHandler(membershipService)
 
-	// Authentication module.
 	authRepository := auth.NewRepository(db.Pool)
 	authService := auth.NewService(authRepository, cfg.JWTSecret)
 	authHandler := auth.NewHandler(authService)
 
-	// Product module.
 	productRepository := product.NewPostgresRepository(db.Pool)
 	productService := product.NewService(productRepository)
-	productHandler := product.NewHandler(productService)
+	productHandler := product.NewHandler(
+		productService,
+		membershipService,
+	)
 
-	// Routes.
 	http.HandleFunc("/health", healthHandler)
 	http.HandleFunc("/api/v1/tenants", tenantHandler.Create)
 	http.HandleFunc("/api/v1/users", userHandler.Create)
@@ -82,6 +79,13 @@ func main() {
 		"/api/v1/products",
 		middleware.Auth(cfg.JWTSecret)(
 			http.HandlerFunc(productHandler.Create),
+		),
+	)
+
+	http.Handle(
+		"/api/v1/products/",
+		middleware.Auth(cfg.JWTSecret)(
+			http.HandlerFunc(productHandler.Update),
 		),
 	)
 
