@@ -78,7 +78,17 @@ func main() {
 	http.Handle(
 		"/api/v1/products",
 		middleware.Auth(cfg.JWTSecret)(
-			http.HandlerFunc(productHandler.Create),
+			http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.Method {
+				case http.MethodPost:
+					productHandler.Create(w, r)
+				case http.MethodGet:
+					productHandler.FindByTenantID(w, r)
+				default:
+					w.Header().Set("Allow", "GET, POST")
+					http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+				}
+			}),
 		),
 	)
 
