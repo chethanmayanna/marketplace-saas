@@ -10,6 +10,7 @@ import (
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/config"
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/membership"
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/middleware"
+	"github.com/chethanmayanna/marketplace-saas/backend/internal/product"
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/repository"
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/tenant"
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/user"
@@ -59,17 +60,30 @@ func main() {
 	authService := auth.NewService(authRepository, cfg.JWTSecret)
 	authHandler := auth.NewHandler(authService)
 
+	// Product module.
+	productRepository := product.NewPostgresRepository(db.Pool)
+	productService := product.NewService(productRepository)
+	productHandler := product.NewHandler(productService)
+
 	// Routes.
 	http.HandleFunc("/health", healthHandler)
 	http.HandleFunc("/api/v1/tenants", tenantHandler.Create)
 	http.HandleFunc("/api/v1/users", userHandler.Create)
+	http.HandleFunc("/api/v1/auth/login", authHandler.Login)
+
 	http.Handle(
 		"/api/v1/memberships",
 		middleware.Auth(cfg.JWTSecret)(
 			http.HandlerFunc(membershipHandler.Create),
 		),
 	)
-	http.HandleFunc("/api/v1/auth/login", authHandler.Login)
+
+	http.Handle(
+		"/api/v1/products",
+		middleware.Auth(cfg.JWTSecret)(
+			http.HandlerFunc(productHandler.Create),
+		),
+	)
 
 	log.Println("Marketplace SaaS backend starting on :8080")
 
