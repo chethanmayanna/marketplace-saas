@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
 	"errors"
@@ -53,7 +54,7 @@ func (s *Service) Login(
 		return nil, ErrInvalidCredentials
 	}
 
-	if !verifyPassword(request.Password, user.PasswordHash) {
+	if !VerifyPassword(request.Password, user.PasswordHash) {
 		return nil, ErrInvalidCredentials
 	}
 
@@ -82,7 +83,7 @@ func (s *Service) Login(
 	}, nil
 }
 
-func verifyPassword(password string, encodedHash string) bool {
+func VerifyPassword(password string, encodedHash string) bool {
 	parts := strings.Split(encodedHash, "$")
 
 	if len(parts) != 6 || parts[1] != "argon2id" {
@@ -123,4 +124,38 @@ func verifyPassword(password string, encodedHash string) bool {
 	)
 
 	return subtle.ConstantTimeCompare(actualHash, expectedHash) == 1
+}
+
+func HashPassword(password string) string {
+	const (
+		memory   = 64 * 1024
+		timeCost = 3
+		threads  = 2
+		saltLen  = 16
+		keyLen   = 32
+	)
+
+	salt := make([]byte, saltLen)
+
+	if _, err := rand.Read(salt); err != nil {
+		return ""
+	}
+
+	hash := argon2.IDKey(
+		[]byte(password),
+		salt,
+		timeCost,
+		memory,
+		threads,
+		keyLen,
+	)
+
+	return fmt.Sprintf(
+		"$argon2id$m=%d,t=%d,p=%d$%s$%s",
+		memory,
+		timeCost,
+		threads,
+		base64.RawStdEncoding.EncodeToString(salt),
+		base64.RawStdEncoding.EncodeToString(hash),
+	)
 }

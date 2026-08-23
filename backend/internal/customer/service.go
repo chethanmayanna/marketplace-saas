@@ -55,3 +55,41 @@ func (s *Service) Register(
 		request.LastName,
 	)
 }
+
+func (s *Service) Login(
+	ctx context.Context,
+	email string,
+	password string,
+) (*Customer, string, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	password = strings.TrimSpace(password)
+
+	if email == "" {
+		return nil, "", fmt.Errorf("email is required")
+	}
+
+	if password == "" {
+		return nil, "", fmt.Errorf("password is required")
+	}
+
+	customer, passwordHash, err := s.repository.FindByEmail(
+		ctx,
+		email,
+	)
+	if err != nil {
+		return nil, "", fmt.Errorf("invalid email or password")
+	}
+
+	if customer.Status != "active" {
+		return nil, "", fmt.Errorf("customer is not active")
+	}
+
+	if err := bcrypt.CompareHashAndPassword(
+		[]byte(passwordHash),
+		[]byte(password),
+	); err != nil {
+		return nil, "", fmt.Errorf("invalid email or password")
+	}
+
+	return customer, passwordHash, nil
+}

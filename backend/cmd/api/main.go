@@ -8,6 +8,7 @@ import (
 
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/auth"
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/config"
+	"github.com/chethanmayanna/marketplace-saas/backend/internal/customer"
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/membership"
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/middleware"
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/product"
@@ -48,6 +49,10 @@ func main() {
 	userService := user.NewService(userRepository)
 	userHandler := user.NewHandler(userService)
 
+	customerRepository := customer.NewRepository(db.Pool)
+	customerService := customer.NewService(customerRepository)
+	customerHandler := customer.NewHandler(customerService)
+
 	membershipRepository := membership.NewRepository(db.Pool)
 	membershipService := membership.NewService(membershipRepository)
 	membershipHandler := membership.NewHandler(membershipService)
@@ -78,6 +83,9 @@ func main() {
 		"/api/v1/catalog/products",
 		productHandler.FindActiveByTenantID,
 	)
+
+	http.HandleFunc("/api/v1/customers/register", customerHandler.Register)
+
 	http.Handle(
 		"/api/v1/products",
 		middleware.Auth(cfg.JWTSecret)(
