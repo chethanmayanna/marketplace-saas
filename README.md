@@ -1,17 +1,3 @@
-# marketplace-saas
-
-Yes. I understand exactly what you want now.
-
-You want a **complete README.md that acts as the starting specification for the entire project**. It should be clear enough that:
-
-* You understand the project vision.
-* An interviewer can understand what you are building.
-* GitHub Copilot / Claude / ChatGPT / other AI coding assistants can read the project context.
-* Future detailed documents and code can follow the same architecture.
-* You can treat this as a **real Agile software project**, not just a demo application.
-
-Copy and paste the following **entire content** into your `README.md` file.
-
 # Marketplace SaaS
 
 ## 1. Project Overview
