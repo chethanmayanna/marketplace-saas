@@ -30,4 +30,9 @@ type RepositoryInterface interface {
 		price float64,
 		status string,
 	) (*Product, error)
+
+	FindActiveByTenantID(
+		ctx context.Context,
+		tenantID string,
+	) ([]Product, error)
 }

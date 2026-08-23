@@ -246,3 +246,60 @@ func (r *PostgresRepository) Update(
 
 	return &product, nil
 }
+
+func (r *PostgresRepository) FindActiveByTenantID(
+	ctx context.Context,
+	tenantID string,
+) ([]Product, error) {
+	const query = `
+		SELECT
+			id,
+			tenant_id,
+			created_by,
+			name,
+			description,
+			price,
+			status,
+			created_at,
+			updated_at
+		FROM products
+		WHERE tenant_id = $1
+		  AND status = 'active'
+		ORDER BY created_at DESC
+	`
+
+	rows, err := r.db.Query(ctx, query, tenantID)
+	if err != nil {
+		return nil, fmt.Errorf("find active products by tenant: %w", err)
+	}
+	defer rows.Close()
+
+	products := make([]Product, 0)
+
+	for rows.Next() {
+		var product Product
+
+		err := rows.Scan(
+			&product.ID,
+			&product.TenantID,
+			&product.CreatedBy,
+			&product.Name,
+			&product.Description,
+			&product.Price,
+			&product.Status,
+			&product.CreatedAt,
+			&product.UpdatedAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("scan active product: %w", err)
+		}
+
+		products = append(products, product)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate active products: %w", err)
+	}
+
+	return products, nil
+}

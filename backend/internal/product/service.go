@@ -120,3 +120,19 @@ func (s *Service) FindByID(
 
 	return s.repository.FindByID(ctx, productID)
 }
+
+func (s *Service) FindActiveByTenantID(
+	ctx context.Context,
+	tenantID string,
+) ([]Product, error) {
+	tenantID = strings.TrimSpace(tenantID)
+
+	if tenantID == "" {
+		return nil, fmt.Errorf("tenantId is required")
+	}
+
+	return s.repository.FindActiveByTenantID(
+		ctx,
+		tenantID,
+	)
+}

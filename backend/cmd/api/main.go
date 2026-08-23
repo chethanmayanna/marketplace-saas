@@ -74,7 +74,10 @@ func main() {
 			http.HandlerFunc(membershipHandler.Create),
 		),
 	)
-
+	http.HandleFunc(
+		"/api/v1/catalog/products",
+		productHandler.FindActiveByTenantID,
+	)
 	http.Handle(
 		"/api/v1/products",
 		middleware.Auth(cfg.JWTSecret)(

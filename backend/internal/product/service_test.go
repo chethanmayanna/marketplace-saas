@@ -179,3 +179,18 @@ func TestCreateProductRejectsNegativePrice(t *testing.T) {
 		t.Fatal("expected error for negative price")
 	}
 }
+
+func (m *mockRepository) FindActiveByTenantID(
+	ctx context.Context,
+	tenantID string,
+) ([]Product, error) {
+	return []Product{
+		{
+			ID:       "product-123",
+			TenantID: tenantID,
+			Name:     "Test Product",
+			Price:    99.99,
+			Status:   "active",
+		},
+	}, nil
+}
