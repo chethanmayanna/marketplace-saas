@@ -6,15 +6,20 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/chethanmayanna/marketplace-saas/backend/internal/auth"
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/config"
+	"github.com/chethanmayanna/marketplace-saas/backend/internal/membership"
+	"github.com/chethanmayanna/marketplace-saas/backend/internal/middleware"
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/repository"
 	"github.com/chethanmayanna/marketplace-saas/backend/internal/tenant"
+	"github.com/chethanmayanna/marketplace-saas/backend/internal/user"
 )
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte(`{"status":"ok","service":"marketplace-backend"}`))
+
+	_, _ = w.Write([]byte(`{"status":"ok","service":"marketplace-backend"}`))
 }
 
 func main() {
@@ -34,12 +39,37 @@ func main() {
 
 	log.Println("Connected to PostgreSQL successfully")
 
+	// Tenant module.
 	tenantRepository := tenant.NewRepository(db.Pool)
 	tenantService := tenant.NewService(tenantRepository)
 	tenantHandler := tenant.NewHandler(tenantService)
 
+	// User module.
+	userRepository := user.NewRepository(db.Pool)
+	userService := user.NewService(userRepository)
+	userHandler := user.NewHandler(userService)
+
+	// Membership module.
+	membershipRepository := membership.NewRepository(db.Pool)
+	membershipService := membership.NewService(membershipRepository)
+	membershipHandler := membership.NewHandler(membershipService)
+
+	// Authentication module.
+	authRepository := auth.NewRepository(db.Pool)
+	authService := auth.NewService(authRepository, cfg.JWTSecret)
+	authHandler := auth.NewHandler(authService)
+
+	// Routes.
 	http.HandleFunc("/health", healthHandler)
 	http.HandleFunc("/api/v1/tenants", tenantHandler.Create)
+	http.HandleFunc("/api/v1/users", userHandler.Create)
+	http.Handle(
+		"/api/v1/memberships",
+		middleware.Auth(cfg.JWTSecret)(
+			http.HandlerFunc(membershipHandler.Create),
+		),
+	)
+	http.HandleFunc("/api/v1/auth/login", authHandler.Login)
 
 	log.Println("Marketplace SaaS backend starting on :8080")
 
