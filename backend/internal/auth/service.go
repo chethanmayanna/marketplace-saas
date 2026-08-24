@@ -151,7 +151,7 @@ func HashPassword(password string) string {
 	)
 
 	return fmt.Sprintf(
-		"$argon2id$m=%d,t=%d,p=%d$%s$%s",
+		"$argon2id$v=19$m=%d,t=%d,p=%d$%s$%s",
 		memory,
 		timeCost,
 		threads,

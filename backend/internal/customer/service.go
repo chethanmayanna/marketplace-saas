@@ -4,17 +4,24 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
-	"golang.org/x/crypto/bcrypt"
+	"github.com/chethanmayanna/marketplace-saas/backend/internal/auth"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 type Service struct {
 	repository RepositoryInterface
+	jwtSecret  []byte
 }
 
-func NewService(repository RepositoryInterface) *Service {
+func NewService(
+	repository RepositoryInterface,
+	jwtSecret string,
+) *Service {
 	return &Service{
 		repository: repository,
+		jwtSecret:  []byte(jwtSecret),
 	}
 }
 
@@ -39,18 +46,15 @@ func (s *Service) Register(
 		return nil, fmt.Errorf("password must be at least 8 characters")
 	}
 
-	passwordHash, err := bcrypt.GenerateFromPassword(
-		[]byte(request.Password),
-		bcrypt.DefaultCost,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("hash password: %w", err)
+	passwordHash := auth.HashPassword(request.Password)
+	if passwordHash == "" {
+		return nil, fmt.Errorf("hash password")
 	}
 
 	return s.repository.Create(
 		ctx,
 		request.Email,
-		string(passwordHash),
+		passwordHash,
 		request.FirstName,
 		request.LastName,
 	)
@@ -60,36 +64,55 @@ func (s *Service) Login(
 	ctx context.Context,
 	email string,
 	password string,
-) (*Customer, string, error) {
+) (*Customer, *LoginResponse, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	password = strings.TrimSpace(password)
 
-	if email == "" {
-		return nil, "", fmt.Errorf("email is required")
+	if email == "" || password == "" {
+		return nil, nil, fmt.Errorf("invalid email or password")
 	}
 
-	if password == "" {
-		return nil, "", fmt.Errorf("password is required")
-	}
-
-	customer, passwordHash, err := s.repository.FindByEmail(
-		ctx,
-		email,
-	)
+	customer, passwordHash, err := s.repository.FindByEmail(ctx, email)
 	if err != nil {
-		return nil, "", fmt.Errorf("invalid email or password")
+		return nil, nil, fmt.Errorf("invalid email or password")
 	}
 
 	if customer.Status != "active" {
-		return nil, "", fmt.Errorf("customer is not active")
+		return nil, nil, fmt.Errorf("invalid email or password")
 	}
 
-	if err := bcrypt.CompareHashAndPassword(
-		[]byte(passwordHash),
-		[]byte(password),
-	); err != nil {
-		return nil, "", fmt.Errorf("invalid email or password")
+	if !auth.VerifyPassword(password, passwordHash) {
+		return nil, nil, fmt.Errorf("invalid email or password")
 	}
 
-	return customer, passwordHash, nil
+	const expiresIn = time.Hour
+
+	now := time.Now()
+
+	claims := jwt.MapClaims{
+		"sub":   customer.ID,
+		"email": customer.Email,
+		"type":  "customer",
+		"iat":   now.Unix(),
+		"exp":   now.Add(expiresIn).Unix(),
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+
+	signedToken, err := token.SignedString(s.jwtSecret)
+	if err != nil {
+		return nil, nil, fmt.Errorf("sign access token: %w", err)
+	}
+
+	return customer, &LoginResponse{
+		AccessToken: signedToken,
+		TokenType:   "Bearer",
+		ExpiresIn:   int64(expiresIn.Seconds()),
+	}, nil
+}
+
+type LoginResponse struct {
+	AccessToken string `json:"accessToken"`
+	TokenType   string `json:"tokenType"`
+	ExpiresIn   int64  `json:"expiresIn"`
 }

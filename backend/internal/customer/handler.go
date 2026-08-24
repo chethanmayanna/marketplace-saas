@@ -51,7 +51,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	customer, _, err := h.service.Login(
+	customer, loginResponse, err := h.service.Login(
 		r.Context(),
 		request.Email,
 		request.Password,
@@ -61,8 +61,12 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	_ = customer
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 
-	_ = json.NewEncoder(w).Encode(customer)
+	if err := json.NewEncoder(w).Encode(loginResponse); err != nil {
+		http.Error(w, "failed to encode response", http.StatusInternalServerError)
+	}
 }
